@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fuel route</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    html, body, #map { height: 100%; margin: 0; }
+    .summary { background: #fff; padding: 8px 12px; border-radius: 6px; font: 14px system-ui; box-shadow: 0 1px 4px #0004; }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  {{ plan|json_script:"plan" }}
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const plan = JSON.parse(document.getElementById('plan').textContent);
+    const map = L.map('map');
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(map);
+    const line = L.geoJSON(plan.route_geojson, { style: { weight: 5 } }).addTo(map);
+    map.fitBounds(line.getBounds());
+    const text = (value) => Object.assign(document.createElement('div'), { textContent: value }).innerHTML;
+    L.marker([plan.start.lat, plan.start.lon]).addTo(map).bindTooltip('Start');
+    L.marker([plan.finish.lat, plan.finish.lon]).addTo(map).bindTooltip('Finish');
+    plan.fuel_stops.forEach((s, i) => {
+      L.circleMarker([s.lat, s.lon], { radius: 9, color: '#c0392b', fillOpacity: 0.9 }).addTo(map)
+        .bindPopup(`<b>${i + 1}. ${text(s.name)}</b><br>${text(s.city)}, ${text(s.state)}<br>` +
+          `$${s.price_per_gallon}/gal, ${s.gallons} gal, $${s.cost_usd}<br>mile ${s.route_mile}`);
+    });
+    const box = L.control({ position: 'topright' });
+    box.onAdd = () => {
+      const div = L.DomUtil.create('div', 'summary');
+      div.innerHTML = `${plan.distance_miles} miles<br>${plan.fuel_stops.length} fuel stops<br><b>$${plan.total_fuel_cost_usd}</b> fuel`;
+      return div;
+    };
+    box.addTo(map);
+  </script>
+</body>
+</html>

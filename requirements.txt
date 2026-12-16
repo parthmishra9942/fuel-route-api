@@ -1,0 +1,5 @@
+Django==6.1.4
+requests
+numpy
+geonamescache==3.0.2
+gunicorn
